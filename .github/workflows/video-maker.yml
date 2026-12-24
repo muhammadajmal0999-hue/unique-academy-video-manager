@@ -1,29 +1,30 @@
 
-name: Unique Academy Video Manager
+name: Unique Academy Voice Test
 
 on:
   workflow_dispatch:
-  repository_dispatch:
-    types:
-      - video_request
 
 jobs:
-  video-test:
+  voice-test:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install requirements
+      - name: Install Edge TTS
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
-          python -m pip install Pillow
+          python -m pip install edge-tts
 
-      - name: Create video
-        run: python video_maker.py
+      - name: Generate Urdu male voice
+        run: |
+          edge-tts --voice ur-PK-AsadNeural --text "السلام علیکم! خوش آمدید، یہ یونیک اکیڈمی کی اردو آواز کا نمونہ ہے۔" --write-media Asad.mp3
 
-      - name: Save generated video
+      - name: Generate Urdu female voice
+        run: |
+          edge-tts --voice ur-PK-UzmaNeural --text "السلام علیکم! خوش آمدید، یہ یونیک اکیڈمی کی اردو آواز کا نمونہ ہے۔" --write-media Uzma.mp3
+
+      - name: Save voice samples
         uses: actions/upload-artifact@v4
         with:
-          name: unique-academy-test-video
-          path: unique_academy_test.mp4
+          name: unique-academy-urdu-voices
+          path: |
+            Asad.mp3
+            Uzma.mp3
