@@ -2,10 +2,10 @@
 name: Unique Academy Video Manager
 
 on:
-  on:
   workflow_dispatch:
   repository_dispatch:
-    types: [video_request]
+    types:
+      - video_request
 
 jobs:
   video-test:
