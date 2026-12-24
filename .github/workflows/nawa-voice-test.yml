@@ -1,0 +1,32 @@
+
+name: Nawa Urdu Voice Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  voice-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install Nawa TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install git+https://github.com/mwzkhalil/nawa-tts
+          python -m pip install soundfile
+
+      - name: Generate male Urdu voice
+        run: |
+          python -c "from nawa import Nawa, SAMPLE_RATE; import soundfile as sf; t=Nawa(); a=t('السلام علیکم! یونیک اکیڈمی میں خوش آمدید۔ آج ہم ایک دلچسپ سبق سیکھیں گے۔', speaker='male'); sf.write('Nawa-Male.wav', a, SAMPLE_RATE)"
+
+      - name: Generate female Urdu voice
+        run: |
+          python -c "from nawa import Nawa, SAMPLE_RATE; import soundfile as sf; t=Nawa(); a=t('السلام علیکم! یونیک اکیڈمی میں خوش آمدید۔ آج ہم ایک دلچسپ سبق سیکھیں گے۔', speaker='female'); sf.write('Nawa-Female.wav', a, SAMPLE_RATE)"
+
+      - name: Upload voice samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nawa-Urdu-Voice-Samples
+          path: |
+            Nawa-Male.wav
+            Nawa-Female.wav
