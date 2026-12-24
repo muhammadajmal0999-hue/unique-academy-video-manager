@@ -1,0 +1,23 @@
+
+name: Unique Academy Video Manager
+
+on:
+  workflow_dispatch:
+
+jobs:
+  video-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Test FFmpeg
+        run: |
+          ffmpeg -version
+          echo "Unique Academy Cloud Video System is ready for testing."
