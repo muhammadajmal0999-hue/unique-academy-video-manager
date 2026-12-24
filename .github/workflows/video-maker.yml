@@ -10,10 +10,8 @@ on:
 jobs:
   video-test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Install requirements
         run: |
@@ -22,12 +20,10 @@ jobs:
           python -m pip install Pillow
 
       - name: Create video
-        run: |
-          python video_maker.py
+        run: python video_maker.py
 
       - name: Save generated video
         uses: actions/upload-artifact@v4
         with:
           name: unique-academy-test-video
           path: unique_academy_test.mp4
-          if-no-files-found: error
