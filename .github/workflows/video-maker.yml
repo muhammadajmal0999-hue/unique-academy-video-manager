@@ -1,30 +1,146 @@
 
-name: Unique Academy Voice Test
+import subprocess
+import math
+import os
+from PIL import Image, ImageDraw, ImageFont
 
-on:
-  workflow_dispatch:
+WIDTH, HEIGHT = 720, 1280
+FPS = 24
+DURATION = 15
+OUTPUT = "unique_academy_test.mp4"
 
-jobs:
-  voice-test:
-    runs-on: ubuntu-latest
+BG = (12, 25, 52)
+TEAL = (55, 220, 195)
+WHITE = (255, 255, 255)
+GOLD = (255, 205, 95)
 
-    steps:
-      - name: Install Edge TTS
-        run: |
-          python -m pip install edge-tts
+def get_font(size, bold=False):
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
+        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    ]
+    for path in paths:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
-      - name: Generate Urdu male voice
-        run: |
-          edge-tts --voice ur-PK-AsadNeural --text "السلام علیکم! خوش آمدید، یہ یونیک اکیڈمی کی اردو آواز کا نمونہ ہے۔" --write-media Asad.mp3
+def draw_center(draw, text, y, font, fill):
+    box = draw.textbbox((0, 0), text, font=font)
+    x = (WIDTH - (box[2] - box[0])) // 2
+    draw.text((x, y), text, font=font, fill=fill)
 
-      - name: Generate Urdu female voice
-        run: |
-          edge-tts --voice ur-PK-UzmaNeural --text "السلام علیکم! خوش آمدید، یہ یونیک اکیڈمی کی اردو آواز کا نمونہ ہے۔" --write-media Uzma.mp3
+def make_frame(frame_number):
+    t = frame_number / FPS
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(img)
 
-      - name: Save voice samples
-        uses: actions/upload-artifact@v4
-        with:
-          name: unique-academy-urdu-voices
-          path: |
-            Asad.mp3
-            Uzma.mp3
+    # Animated background circles
+    for i in range(12):
+        x = int(360 + 300 * math.sin(t * 0.5 + i))
+        y = int(500 + 500 * math.cos(t * 0.4 + i * 0.7))
+        r = 12 + (i % 4) * 8
+        draw.ellipse((x-r, y-r, x+r, y+r),
+                     outline=(30, 75, 105), width=3)
+
+    # Academy heading
+    title_font = get_font(48, True)
+    draw_center(draw, "UNIQUE ACADEMY", 90, title_font, TEAL)
+
+    # Moving progress line
+    progress = int((t / DURATION) * 560)
+    draw.rounded_rectangle((80, 190, 640, 202),
+                           radius=6, fill=(45, 65, 90))
+    draw.rounded_rectangle((80, 190, 80 + progress, 202),
+                           radius=6, fill=TEAL)
+
+    if t < 5:
+        heading = "DID YOU KNOW?"
+        subheading = "THE POWER OF CELLS"
+        detail = "Mitochondria produce energy"
+        urdu = "مائٹوکونڈریا توانائی بناتے ہیں"
+    elif t < 10:
+        heading = "LEARN SCIENCE"
+        subheading = "ENERGY FOR LIFE"
+        detail = "They help cells perform their work"
+        urdu = "یہ خلیوں کو کام کرنے کی توانائی دیتے ہیں"
+    else:
+        heading = "KEEP LEARNING!"
+        subheading = "FOLLOW UNIQUE ACADEMY"
+        detail = "Knowledge makes you stronger"
+        urdu = "مزید سیکھنے کے لیے ہمیں فالو کریں"
+
+    heading_font = get_font(43, True)
+    sub_font = get_font(30, True)
+    detail_font = get_font(25)
+    small_font = get_font(22)
+
+    # Main animated card
+    offset = int(12 * math.sin(t * 2))
+    top = 350 + offset
+    draw.rounded_rectangle(
+        (45, top, 675, top + 480),
+        radius=35,
+        fill=(23, 43, 78),
+        outline=TEAL,
+        width=3
+    )
+
+    draw_center(draw, heading, top + 55, heading_font, GOLD)
+    draw_center(draw, subheading, top + 145, sub_font, WHITE)
+
+    # Animated energy symbol
+    cx, cy = 360, top + 275
+    pulse = int(12 * math.sin(t * 4))
+    radius = 65 + pulse
+    draw.ellipse(
+        (cx-radius, cy-radius, cx+radius, cy+radius),
+        outline=TEAL, width=7
+    )
+    draw_center(draw, "ENERGY", cy - 18, small_font, WHITE)
+
+    draw_center(draw, detail, top + 380, detail_font, TEAL)
+
+    # Urdu line (English text remains readable in this first test)
+    draw_center(draw, urdu, 930, get_font(25), WHITE)
+
+    # Footer and contact
+    draw_center(draw, "LEARN  |  UNDERSTAND  |  SUCCEED",
+                1080, small_font, GOLD)
+    draw_center(draw, "WhatsApp: +923211054084",
+                1150, small_font, WHITE)
+
+    return img
+
+def make_video():
+    command = [
+        "ffmpeg", "-y",
+        "-f", "rawvideo",
+        "-vcodec", "rawvideo",
+        "-pix_fmt", "rgb24",
+        "-s", f"{WIDTH}x{HEIGHT}",
+        "-r", str(FPS),
+        "-i", "-",
+        "-an",
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        OUTPUT
+    ]
+
+    process = subprocess.Popen(command, stdin=subprocess.PIPE)
+
+    try:
+        total_frames = FPS * DURATION
+        for frame_number in range(total_frames):
+            frame = make_frame(frame_number)
+            process.stdin.write(frame.tobytes())
+    finally:
+        process.stdin.close()
+
+    if process.wait() != 0:
+        raise RuntimeError("FFmpeg video creation failed")
+
+    print("VIDEO CREATED:", OUTPUT)
+
+if __name__ == "__main__":
+    make_video()
